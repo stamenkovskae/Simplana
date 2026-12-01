@@ -58,6 +58,7 @@ export class PaletteComponent {
   protected readonly pickTitle = pickTitle;
 
   private readonly have = signal<Set<string> | null>(null);
+  private readonly ready = signal(false); 
   private readonly machines = signal<string[]>([]);
   protected readonly machineOptions = computed<SelectOption[]>(() =>
     this.machines().map((m) => ({ value: m, label: m })),
@@ -76,6 +77,7 @@ export class PaletteComponent {
   }
 
   protected readonly cards = computed(() => {
+    if (!this.ready()) return [];
     const have = this.have();
     const shows: Record<CategoryId, boolean> = {
       health: this.usable(HEALTH_PICKS).length > 0,
@@ -114,8 +116,9 @@ export class PaletteComponent {
           this.services.set(requests['job'] ?? []);
           this.machines.set(machines['instance'] ?? []);
           this.machine.set(machines['instance']?.[0] ?? '');
+          this.ready.set(true);
         },
-        error: () => undefined,
+        error: () => this.ready.set(true),
       });
   }
 
@@ -142,10 +145,10 @@ export class PaletteComponent {
     if (r?.instance) this.state.showRecipe({ ...r, instance: m });
   }
 
-  protected dropped(e: CdkDragEnd, b: Block) {
+  protected dropped(e: CdkDragEnd, add: () => void) {
     this.state.dragging.set(false);
     const hit = document.elementFromPoint(e.dropPoint.x, e.dropPoint.y);
-    if (hit?.closest('[data-canvas]')) this.state.add(b);
+    if (hit?.closest('[data-canvas]')) add();
     e.source.reset(); 
   }
 }

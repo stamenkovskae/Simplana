@@ -14,6 +14,7 @@
     <div class="blocks">
         @for (p of picks(); track pickTitle(p)) {
         <button type="button" class="blk k-metric pick" [class.used]="isOn(p)" [attr.aria-pressed]="isOn(p)"
+            cdkDrag (cdkDragStarted)="state.dragging.set(true)" (cdkDragEnded)="dropped($event, () => pick(p))"
             (click)="pick(p)">{{ pickTitle(p) }}</button>
         }
     </div>
@@ -28,7 +29,7 @@
         @for (b of g.blocks; track label(b)) {
         <button type="button" class="blk k-{{ cssKind(b) }}" [class.used]="isUsed(state.query(), b)"
             [disabled]="isDisabled(state.query(), b)" [cdkDragDisabled]="isDisabled(state.query(), b)" cdkDrag
-            (cdkDragStarted)="state.dragging.set(true)" (cdkDragEnded)="dropped($event, b)" (click)="state.add(b)">{{
+            (cdkDragStarted)="state.dragging.set(true)" (cdkDragEnded)="dropped($event, () => state.add(b))" (click)="state.add(b)">{{
             label(b) }}</button>
         }
     </div>
