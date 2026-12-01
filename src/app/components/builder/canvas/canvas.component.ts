@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { recipeTitle } from '../../../query/recipes';
 import { QueryState } from '../query-state';
 import { Block, chipLabel, cssKind, keyOf, blocksOf } from '../palette/blocks';
 
@@ -15,6 +16,10 @@ export class CanvasComponent {
   protected readonly cssKind = cssKind;
   protected readonly chipLabel = chipLabel;
   protected readonly key = keyOf;
+  protected readonly recipeTitle = computed(() => {
+    const r = this.state.recipe();
+    return r ? recipeTitle(r) : '';
+  });
   // The default look (Line) stays implicit; every other block is a chip.
   protected readonly chips = computed<Block[]>(() => {
     const q = this.state.query();

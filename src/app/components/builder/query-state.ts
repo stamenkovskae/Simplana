@@ -1,17 +1,16 @@
 import { Injectable, signal } from '@angular/core';
 import { ChartQuery } from '../../query/chart-query';
+import { RecipeQuery } from '../../query/recipes';
 import { Block, BlockKey, blocksOf, sameBlock } from './palette/blocks';
 
 const hasStatusFilter = (q: ChartQuery) => q.filters.some((f) => f.by === 'status');
 
-/** Blocks that make no sense right now (or at all, before a metric is picked). */
 export function isDisabled(q: ChartQuery | null, b: Block): boolean {
   if (!q) return b.kind !== 'metric';
   const timed = q.metric === 'requests' || q.metric === 'errors';
   switch (b.kind) {
     case 'speed': return !timed;
     case 'percentile': return q.metric !== 'responseTime';
-    // "Errors" already means 5xx, so any status filter makes it always empty.
     case 'metric': return b.value === 'errors' && hasStatusFilter(q);
     case 'filter': return b.value.by === 'status' && q.metric === 'errors';
     default: return false;
@@ -20,7 +19,6 @@ export function isDisabled(q: ChartQuery | null, b: Block): boolean {
 
 export const isUsed = (q: ChartQuery | null, b: Block) => !!q && blocksOf(q).some((x) => sameBlock(x, b));
 
-/** Returns the query with the block applied, replacing any block of the same kind. */
 export function apply(q: ChartQuery | null, b: Block): ChartQuery {
   const n: ChartQuery = { metric: 'requests', speed: 'second', filters: [], look: 'line', rangeMinutes: 30, ...q };
   switch (b.kind) {
@@ -40,16 +38,16 @@ export function apply(q: ChartQuery | null, b: Block): ChartQuery {
   return n;
 }
 
-/** Holds the chart being built. `null` until the first Metric block is added. */
 @Injectable({ providedIn: 'root' })
 export class QueryState {
   private readonly _query = signal<ChartQuery | null>(null);
   readonly query = this._query.asReadonly();
-  /** True while a palette block is being dragged (canvas highlights itself). */
+  private readonly _recipe = signal<RecipeQuery | null>(null);
+  readonly recipe = this._recipe.asReadonly();
   readonly dragging = signal(false);
 
   add(b: Block): void {
-    if (!isDisabled(this._query(), b)) this._query.set(apply(this._query(), b));
+    if (!isDisabled(this._query(), b)) this.load(apply(this._query(), b));
   }
 
   remove(key: BlockKey): void {
@@ -64,6 +62,12 @@ export class QueryState {
   }
 
   load(q: ChartQuery): void {
+    this._recipe.set(null);
     this._query.set(q);
+  }
+
+  showRecipe(r: RecipeQuery | null): void {
+    this._query.set(null);
+    this._recipe.set(r);
   }
 }

@@ -1,0 +1,10 @@
+.ds { max-width: 640px; display: grid; gap: 14px; background: var(--surface); border: 2px solid var(--line); border-radius: 18px; padding: 18px 20px; }
+h2 { font-size: 20px; font-weight: 800; }
+.text { color: var(--muted); font-size: 14px; line-height: 1.5; }
+label { font-size: 14px; font-weight: 700; display: block; margin-bottom: 6px; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; }
+.row .input { flex: 1; min-width: 220px; }
+.result { font-size: 14px; }
+.result.ok { color: var(--split-d); }
+.result.error { color: var(--metric-d); }
+code { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 12.5px; background: var(--panel); border-radius: 6px; padding: 1px 6px; color: var(--ink); }

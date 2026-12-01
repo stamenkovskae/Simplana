@@ -10,7 +10,9 @@
       </div>
     }
     @case ('empty') {
-      <div class="message"><p>No data in this time range. For failure charts that is good news; otherwise check that your API is getting traffic.</p></div>
+      <div class="message">
+        <p>{{ emptyText() }}</p>
+      </div>
     }
     @default {
       @if (look() === 'number') {

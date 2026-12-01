@@ -15,6 +15,7 @@
     <nav class="jump" aria-label="Quick links">
       <a routerLink="/builder"><span aria-hidden="true">＋</span> New chart</a>
       <a routerLink="/dashboards"><span aria-hidden="true">▦</span> Dashboards</a>
+      <a routerLink="/datasource"><span aria-hidden="true">⛁</span> Data source</a>
     </nav>
   </section>
 
@@ -45,7 +46,8 @@
                   }
                   @if (s.id === 'connect' && connection() === 'down') {
                     <span class="text">
-                      Start it with <code>docker compose up -d prometheus</code>, then check again.
+                      Start it with <code>docker compose up -d prometheus</code>, then check again, or
+                      <a routerLink="/datasource">change the data source</a>.
                     </span>
                   }
                 </div>

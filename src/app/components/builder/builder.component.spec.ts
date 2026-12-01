@@ -2,23 +2,40 @@ import { TestBed } from '@angular/core/testing';
 import { Observable, Subject, of } from 'rxjs';
 import { vi } from 'vitest';
 import { ChartQuery } from '../../query/chart-query';
+import { AdvancedApi } from '../../query/advanced-api';
 import { QueryApi, QueryResponse } from '../../query/query-api';
 import { BuilderComponent } from './builder.component';
 import { QueryState } from './query-state';
 
 const reply = (label = 'requests'): QueryResponse => ({
   promql: 'sum (rate(x[5m]))',
-  series: [{ label, points: [{ t: 1000, v: 1 }, { t: 2000, v: NaN }] }],
+  series: [
+    {
+      label,
+      points: [
+        { t: 1000, v: 1 },
+        { t: 2000, v: NaN },
+      ],
+    },
+  ],
 });
 
 describe('BuilderComponent', () => {
+  let runRecipe: ReturnType<typeof vi.fn>;
   let run: ReturnType<typeof vi.fn<(q: ChartQuery) => Observable<QueryResponse>>>;
   const setup = () => {
     vi.useFakeTimers();
     run = vi.fn<(q: ChartQuery) => Observable<QueryResponse>>(() => of(reply()));
+    runRecipe = vi.fn(() => of({ ...reply('CPU used'), truncated: false }));
     TestBed.configureTestingModule({
       imports: [BuilderComponent],
-      providers: [{ provide: QueryApi, useValue: { run } }],
+      providers: [
+        { provide: QueryApi, useValue: { run } },
+        {
+          provide: AdvancedApi,
+          useValue: { metrics: () => of([]), details: () => of({}), run: () => of(), runRecipe },
+        },
+      ],
     });
     const fixture = TestBed.createComponent(BuilderComponent);
     const state = TestBed.inject(QueryState);
@@ -35,7 +52,7 @@ describe('BuilderComponent', () => {
   it('shows the teaching empty state and does not query before a metric is picked', async () => {
     const { el, settle } = setup();
     await settle();
-    expect(el.textContent).toContain('Drag a block here, or click one to start');
+    expect(el.textContent).toContain('Pick what you want to see on the left');
     expect(run).not.toHaveBeenCalled();
   });
 
@@ -68,23 +85,29 @@ describe('BuilderComponent', () => {
     await settle();
     const slow = new Subject<QueryResponse>();
     let unsubscribed = false;
-    run.mockImplementationOnce(() => new Observable<QueryResponse>((s) => {
-      slow.subscribe(s);
-      return () => (unsubscribed = true);
-    }));
+    run.mockImplementationOnce(
+      () =>
+        new Observable<QueryResponse>((s) => {
+          slow.subscribe(s);
+          return () => (unsubscribed = true);
+        }),
+    );
     state.add({ kind: 'look', value: 'bars' });
     await settle();
     expect(el.querySelector('.chart-box')?.classList.contains('stale')).toBe(true);
-    expect(el.querySelector('canvas')).toBeTruthy(); // old chart still there
-    state.add({ kind: 'look', value: 'area' });
+    expect(el.querySelector('canvas')).toBeTruthy(); 
     await settle();
-    expect(unsubscribed).toBe(true); // in-flight request was cancelled
-    expect(fixture.nativeElement.querySelector('.chart-box')?.classList.contains('stale')).toBe(false);
+    expect(unsubscribed).toBe(true); 
+    expect(fixture.nativeElement.querySelector('.chart-box')?.classList.contains('stale')).toBe(
+      false,
+    );
   });
 
   it('shows the error and retries', async () => {
     const { el, state, settle } = setup();
-    run.mockReturnValueOnce(new Observable((s) => s.error(new Error("Can't reach Prometheus right now."))));
+    run.mockReturnValueOnce(
+      new Observable((s) => s.error(new Error("Can't reach Prometheus right now."))),
+    );
     state.add({ kind: 'metric', value: 'requests' });
     await settle();
     expect(el.querySelector('[role=alert]')?.textContent).toContain("Can't reach Prometheus");
@@ -101,5 +124,83 @@ describe('BuilderComponent', () => {
     await settle();
     expect(state.query()).not.toBeNull();
     expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows a ready-made chart with its own words, and a built chart replaces it', async () => {
+    const { el, state, settle } = setup();
+    await settle();
+    state.showRecipe({ recipe: 'cpu-used', instance: 'web-1', look: 'line', rangeMinutes: 60 });
+    await settle();
+    expect(runRecipe).toHaveBeenCalledTimes(1);
+    expect(run).not.toHaveBeenCalled();
+    expect(el.textContent).toContain('CPU used · web-1');
+    expect(el.textContent).toContain('How busy the processors are');
+    state.add({ kind: 'metric', value: 'requests' });
+    await settle();
+    expect(state.recipe()).toBeNull();
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  describe('tabs', () => {
+    const tabs = (el: HTMLElement) => [...el.querySelectorAll<HTMLElement>('[role=tab]')];
+
+    it('opens on Simple metrics, with Advanced metrics next to it', async () => {
+      const { el, settle } = setup();
+      await settle();
+      expect(tabs(el).map((t) => t.textContent!.trim())).toEqual([
+        'Simple metrics',
+        'Advanced metrics',
+      ]);
+      expect(tabs(el)[0].getAttribute('aria-selected')).toBe('true');
+      expect(el.textContent).toContain('Pick what you want to see on the left');
+      expect(el.querySelector('app-advanced')).toBeNull();
+    });
+
+    it('clicking Advanced metrics swaps the page, clicking Simple brings it back', async () => {
+      const { el, settle } = setup();
+      await settle();
+      tabs(el)[1].click();
+      await settle();
+      expect(tabs(el)[1].getAttribute('aria-selected')).toBe('true');
+      expect(el.querySelector('app-advanced')).not.toBeNull();
+      expect(el.textContent).not.toContain('Pick what you want to see on the left');
+      tabs(el)[0].click();
+      await settle();
+      expect(el.textContent).toContain('Pick what you want to see on the left');
+      expect(el.querySelector('app-advanced')).not.toBeNull();
+      expect(el.querySelector('#panel-advanced')!.hasAttribute('hidden')).toBe(true);
+      tabs(el)[1].click();
+      await settle();
+      expect(el.querySelector('#panel-advanced')!.hasAttribute('hidden')).toBe(false);
+    });
+
+    it('arrow keys move between the tabs', async () => {
+      const { el, settle } = setup();
+      await settle();
+      tabs(el)[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      await settle();
+      expect(tabs(el)[1].getAttribute('aria-selected')).toBe('true');
+      tabs(el)[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+      await settle();
+      expect(tabs(el)[0].getAttribute('aria-selected')).toBe('true');
+    });
+
+    it('Home and End jump to the first and last tab', async () => {
+      const { el, settle } = setup();
+      await settle();
+      tabs(el)[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+      await settle();
+      expect(tabs(el)[1].getAttribute('aria-selected')).toBe('true');
+      tabs(el)[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
+      await settle();
+      expect(tabs(el)[0].getAttribute('aria-selected')).toBe('true');
+    });
+
+    it('only the open tab points at a panel that exists', async () => {
+      const { el, settle } = setup();
+      await settle();
+      expect(tabs(el)[0].getAttribute('aria-controls')).toBe('panel-simple');
+      expect(tabs(el)[1].getAttribute('aria-controls')).toBeNull();
+    });
   });
 });

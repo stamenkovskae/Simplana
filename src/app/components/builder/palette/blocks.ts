@@ -27,8 +27,6 @@ const METRIC: Record<Metric, string> = {
   errorRate: 'Error rate %',
 };
 const FILTER: Record<string, string> = {
-  'orders-api': 'orders-api',
-  'users-api': 'users-api',
   GET: 'GET',
   POST: 'POST',
   '5xx': 'failures (5xx)',
@@ -84,8 +82,7 @@ export const GROUPS: Group[] = [
   {
     title: 'Only show…',
     kind: 'filter',
-    // ponytail: fixed values only; a free-text "one endpoint" filter needs an input, add when asked.
-    blocks: [f('service', 'orders-api'), f('service', 'users-api'), f('method', 'GET'), f('method', 'POST'), f('status', '5xx'), f('status', '404')],
+    blocks: [f('method', 'GET'), f('method', 'POST'), f('status', '5xx'), f('status', '404')],
   },
   {
     title: 'Split it up by…',
@@ -98,3 +95,9 @@ export const GROUPS: Group[] = [
     blocks: (['line', 'area', 'bars', 'number'] as const).map((value) => ({ kind: 'look', value })),
   },
 ];
+
+export function withServices(groups: Group[], services: string[]): Group[] {
+  return groups.map((g) =>
+    g.kind === 'filter' ? { ...g, blocks: [...services.map((s) => f('service', s)), ...g.blocks] } : g,
+  );
+}

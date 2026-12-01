@@ -1,4 +1,27 @@
-@for (g of groups; track g.title) {
+@if (open(); as o) {
+<button #back type="button" class="back" (click)="openGroup(null)"><span aria-hidden="true">←</span> All groups</button>
+<h2 class="group-title">{{ openTitle() }}</h2>
+
+@if (picks().length) {
+<section>
+    @if (o === 'all') {
+    <h2><u style="background: var(--metric)"></u>Ready-made charts</h2>
+    }
+    @if (needMachine() && machineOptions().length > 1) {
+    <app-select class="machine" label="Machine" [options]="machineOptions()" [value]="machine()"
+        (valueChange)="setMachine($event)" />
+    }
+    <div class="blocks">
+        @for (p of picks(); track pickTitle(p)) {
+        <button type="button" class="blk k-metric pick" [class.used]="isOn(p)" [attr.aria-pressed]="isOn(p)"
+            (click)="pick(p)">{{ pickTitle(p) }}</button>
+        }
+    </div>
+</section>
+}
+
+@if (showBlocks()) {
+@for (g of groups(); track g.title) {
 <section>
     <h2><u [style.background]="'var(--' + g.kind + ')'"></u>{{ g.title }}</h2>
     <div class="blocks">
@@ -10,4 +33,18 @@
         }
     </div>
 </section>
+}
+}
+} @else {
+<h2 class="group-title">What do you want to see?</h2>
+<ul class="cards">
+    @for (c of cards(); track c.id) {
+    <li>
+        <button type="button" class="card" (click)="openGroup(c.id)">
+            <span><strong>{{ c.title }}</strong><small>{{ c.blurb }}</small></span>
+            <span class="arrow" aria-hidden="true">→</span>
+        </button>
+    </li>
+    }
+</ul>
 }

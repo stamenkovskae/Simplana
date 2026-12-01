@@ -34,3 +34,85 @@ h2 u {
     box-shadow: none;
     transform: none;
 }
+
+.group-title {
+    font-size: 15px;
+    font-weight: 800;
+    margin: 0;
+}
+
+.cards {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.card {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    text-align: left;
+    font: inherit;
+    color: var(--ink);
+    background: var(--surface);
+    border: 2px solid var(--line);
+    border-radius: 14px;
+    padding: 10px 14px;
+    cursor: pointer;
+}
+
+.card:hover {
+    border-color: var(--metric-d);
+}
+
+.card:focus-visible,
+.back:focus-visible {
+    outline: 3px solid var(--look-d);
+    outline-offset: 2px;
+}
+
+.card strong {
+    display: block;
+    font-size: 14px;
+}
+
+.card small {
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.arrow {
+    font-size: 20px;
+    color: var(--muted);
+}
+
+.back {
+    align-self: flex-start;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    background: none;
+    border: 0;
+    padding: 2px 0;
+    cursor: pointer;
+}
+
+.back:hover {
+    color: var(--ink);
+}
+
+.pick {
+    cursor: pointer;
+}
+
+.machine {
+    display: block;
+    margin-bottom: 8px;
+}

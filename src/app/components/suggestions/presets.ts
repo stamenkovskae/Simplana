@@ -4,7 +4,6 @@ export interface Preset {
   name: string;
   blurb: string;
   query: ChartQuery;
-  /** Which mini chart the tile shows (drawn in suggestions.component.html). */
   thumb: 'line' | 'bars' | 'spike' | 'number' | 'area' | 'two';
 }
 
@@ -61,7 +60,7 @@ export const PRESETS: Preset[] = [
     thumb: 'area',
   },
   {
-    name: 'Orders vs Users',
+    name: 'Requests by service',
     blurb: 'Requests by service',
     query: {
       metric: 'requests',
@@ -75,7 +74,6 @@ export const PRESETS: Preset[] = [
   },
 ];
 
-/** Deep-equal on everything except rangeMinutes (key order and undefined fields ignored). */
 export function sameQuery(a: ChartQuery, b: ChartQuery): boolean {
   const norm = (q: ChartQuery) =>
     JSON.stringify(

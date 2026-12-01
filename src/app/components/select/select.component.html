@@ -1,0 +1,54 @@
+<button
+  #trigger
+  type="button"
+  class="trigger"
+  role="combobox"
+  aria-haspopup="listbox"
+  [attr.aria-label]="label()"
+  [attr.aria-expanded]="open()"
+  [attr.aria-controls]="open() ? id + '-list' : null"
+  [attr.aria-activedescendant]="open() ? id + '-opt-' + active() : null"
+  (click)="toggle()"
+  (keydown)="onKey($event)"
+  (keyup)="onKeyUp($event)"
+>
+  <span class="text" [class.placeholder]="!selected()">{{
+    selected()?.label ?? placeholder()
+  }}</span>
+  <svg
+    class="chevron"
+    [class.up]="open()"
+    viewBox="0 0 16 16"
+    width="16"
+    height="16"
+    aria-hidden="true"
+  >
+    <path
+      d="M4 6l4 4 4-4"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+  </svg>
+</button>
+@if (open()) {
+  <ul class="list" role="listbox" [id]="id + '-list'" [attr.aria-label]="label()">
+    @for (o of options(); track o.value; let i = $index) {
+      <li
+        role="option"
+        tabindex="-1"
+        [id]="id + '-opt-' + i"
+        [title]="o.label"
+        [attr.aria-selected]="o.value === value()"
+        [class.active]="i === active()"
+        (click)="choose(o)"
+        (keydown.enter)="choose(o)"
+        (mouseenter)="active.set(i)"
+      >
+        {{ o.label }}
+      </li>
+    }
+  </ul>
+}

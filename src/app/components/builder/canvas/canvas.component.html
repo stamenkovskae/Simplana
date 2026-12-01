@@ -1,5 +1,13 @@
 <span class="lead">Show me</span>
-@if (chips().length) {
+@if (recipeTitle(); as t) {
+<div class="chain">
+    <span class="blk k-metric">
+        <b>{{ t }}</b>
+        <button type="button" class="x" [attr.aria-label]="'Remove ' + t"
+            (click)="state.showRecipe(null)">✕</button>
+    </span>
+</div>
+} @else if (chips().length) {
 <div class="chain">
     @for (b of chips(); track key(b)) {
     <span class="blk k-{{ cssKind(b) }}">

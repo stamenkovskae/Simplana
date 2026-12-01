@@ -18,4 +18,10 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./components/builder/builder.component').then((m) => m.BuilderComponent),
   },
+  {
+    path: 'datasource',
+    title: 'Data source',
+    loadComponent: () =>
+      import('./components/datasource/datasource.component').then((m) => m.DatasourceComponent),
+  },
 ];

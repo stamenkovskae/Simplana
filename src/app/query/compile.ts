@@ -7,18 +7,16 @@ const LABEL: Record<Dim, string> = {
   status: 'http_response_status_code',
 };
 const MULTIPLIER: Record<Speed, number> = { second: 1, minute: 60, hour: 3600 };
-const COUNT = 'http_server_request_duration_seconds_count';
+export const COUNT = 'http_server_request_duration_seconds_count';
 const BUCKET = 'http_server_request_duration_seconds_bucket';
 
-const escape = (v: string) => v.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n');
+export const escape = (v: string) => v.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n');
 
 function matcher({ by, value }: Filter): string {
   const xx = by === 'status' && /^([1-5])xx$/i.exec(value);
-  // '5xx' -> regex 5.. ; anything else is an exact match (escaped)
   return xx ? `${LABEL[by]}=~"${xx[1]}.."` : `${LABEL[by]}="${escape(value)}"`;
 }
 
-// Prometheus' own scrape (/metrics) is not user traffic; skip it unless the user asks for a route.
 const NO_SCRAPE = `${LABEL.endpoint}!="/metrics"`;
 
 function selector(metric: string, filters: Filter[], extra: string[] = []): string {

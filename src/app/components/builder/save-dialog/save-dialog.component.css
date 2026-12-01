@@ -1,4 +1,5 @@
 dialog {
+  overflow: visible;
   margin: auto;
   border: 2px solid var(--line);
   border-radius: 18px;
@@ -11,7 +12,9 @@ dialog::backdrop {
   background: oklch(22% 0.04 270 / 0.45);
 }
 h2 { font-size: 18px; font-weight: 800; margin-bottom: 14px; }
-label { display: block; font-weight: 600; font-size: 13px; margin-bottom: 12px; }
+label, .field { display: block; font-weight: 600; font-size: 13px; margin-bottom: 12px; }
+.lbl { display: block; margin-bottom: 4px; }
+app-select { --select-w: 100%; }
 input, select {
   display: block;
   width: 100%;

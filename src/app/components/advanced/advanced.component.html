@@ -1,0 +1,210 @@
+<div class="advanced">
+  <section class="picker" aria-label="Metrics">
+    @if (group() === null) {
+      <h2>What do you want to see?</h2>
+      @if (metricsError(); as e) {
+        <div class="note" role="alert">
+          <p>Something went wrong: {{ e }}</p>
+          <button type="button" class="btn btn-sm" (click)="loadMetrics()">Try again</button>
+        </div>
+      } @else {
+        <ul class="metric-list">
+          @for (g of groups(); track g.id) {
+            <li>
+              <button type="button" (click)="openGroup(g.id)">
+                <span class="name">{{ g.title }}</span>
+                <span class="kind">{{ g.blurb }} {{ g.count }} {{ g.count === 1 ? 'metric' : 'metrics' }}</span>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    } @else {
+    <button #back type="button" class="back" (click)="openGroup(null)"><span aria-hidden="true">←</span> All groups</button>
+    <h2>{{ groupTitle() }}</h2>
+    <input
+      type="search"
+      aria-label="Search metrics"
+      placeholder="Search by what you want, e.g. memory used"
+      [value]="search()"
+      (input)="search.set($any($event.target).value)"
+    />
+    <p class="sr-only count" role="status">
+      {{ shown().length }} {{ shown().length === 1 ? 'metric' : 'metrics' }}
+    </p>
+    @if (metricsError(); as e) {
+      <div class="note" role="alert">
+        <p>Something went wrong: {{ e }}</p>
+        <button type="button" class="btn btn-sm" (click)="loadMetrics()">Try again</button>
+      </div>
+    } @else {
+      <ul class="metric-list">
+        @for (m of shown(); track m.name) {
+          <li>
+            <button
+              type="button"
+              [class.on]="picked()?.name === m.name"
+              [attr.aria-pressed]="picked()?.name === m.name"
+              [title]="m.help"
+              (click)="pick(m)"
+            >
+              <span class="name">{{ m.name }}</span>
+              <span class="kind">{{ kindWords[m.kind] }}</span>
+            </button>
+          </li>
+        } @empty {
+          <li class="none">No metric matches that.</li>
+        }
+      </ul>
+    }
+    }
+  </section>
+
+  <div class="center">
+    @if (query(); as q) {
+      <section class="controls" aria-label="Choices">
+        <div class="field">
+          <span class="legend">Show it as</span>
+          <div class="seg" role="group" aria-label="Show it as">
+            @for (w of ways(); track w) {
+              <button
+                type="button"
+                [class.on]="how() === w"
+                [attr.aria-pressed]="how() === w"
+                (click)="how.set(w)"
+              >
+                {{ howLabel[w] }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="legend">Narrow down</span>
+          <div class="field-body">
+            <div class="row">
+              <app-select
+                #detailSelect
+                label="Narrow down by"
+                placeholder="Narrow down by…"
+                [options]="detailOptions()"
+                [value]="pendingDetail()"
+                (valueChange)="pendingDetail.set($event); pendingValue.set('')"
+              />
+              @if (pendingDetail()) {
+                <app-select
+                  [label]="'Value for ' + pendingDetail()"
+                  placeholder="Pick a value…"
+                  [options]="valueOptions()"
+                  [(value)]="pendingValue"
+                />
+                <button
+                  type="button"
+                  class="btn btn-sm add-filter"
+                  [disabled]="!pendingValue()"
+                  (click)="addFilter()"
+                >
+                  Add
+                </button>
+              }
+            </div>
+            @if (filters().length) {
+              <ul class="chips">
+                @for (f of filters(); track $index) {
+                  <li>
+                    <button
+                      type="button"
+                      [attr.aria-label]="'Remove ' + f.detail + ' ' + f.value"
+                      (click)="removeFilter($index)"
+                    >
+                      {{ f.detail }}: {{ f.value }} ✕
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="legend">Split into lines</span>
+          <app-select label="Split into lines" [options]="splitOptions()" [(value)]="splitBy" />
+        </div>
+      </section>
+
+      <section class="chart-card" [attr.aria-label]="q.metric" [attr.aria-busy]="loading()">
+        <div class="chart-head">
+          <h2>{{ q.metric }}</h2>
+          <button type="button" class="btn btn-sm save-open" (click)="openSave()">
+            Save to dashboard
+          </button>
+          <span class="saved" role="status">{{ savedTo() ? 'Saved to ' + savedTo() : '' }}</span>
+          <div class="chart-tools">
+            <div class="seg" role="group" aria-label="Look">
+              @for (l of looks; track l.value) {
+                <button
+                  type="button"
+                  [class.on]="look() === l.value"
+                  [attr.aria-pressed]="look() === l.value"
+                  (click)="look.set(l.value)"
+                >
+                  {{ l.label }}
+                </button>
+              }
+            </div>
+            <div class="seg" role="group" aria-label="Time range">
+              @for (r of ranges; track r.minutes) {
+                <button
+                  type="button"
+                  [class.on]="rangeMinutes() === r.minutes"
+                  [attr.aria-pressed]="rangeMinutes() === r.minutes"
+                  (click)="rangeMinutes.set(r.minutes)"
+                >
+                  {{ r.label }}
+                </button>
+              }
+            </div>
+          </div>
+        </div>
+        <div class="chart-box" [class.stale]="loading() && !skeleton()">
+          <app-chart
+            [series]="series()"
+            [look]="q.look"
+            [unit]="unit()"
+            [loading]="skeleton()"
+            [error]="error()"
+            [emptyText]="emptyText"
+            (retry)="retry()"
+          />
+        </div>
+      </section>
+
+      <app-save-dialog [query]="q" (saved)="savedTo.set($event)" />
+
+      <p class="says">{{ describe(q) }}.</p>
+      <p class="says note-status" role="status">
+        {{ truncated() ? 'Showing the first 20 lines.' : '' }}
+      </p>
+
+      @if (explanation(); as about) {
+        <section class="about" aria-label="About this metric">
+          <h3>About this metric</h3>
+          <p>{{ about }}</p>
+        </section>
+      }
+
+      @if (promql()) {
+        <details class="peek">
+          <summary>Peek behind the curtain</summary>
+          <code>{{ promql() }}</code>
+          <p>That's the PromQL Simplana wrote for you. Handy if you ever want to learn it.</p>
+        </details>
+      }
+    } @else {
+      <section class="chart-card empty" aria-label="Chart preview">
+        <p><strong>Pick a metric on the left</strong></p>
+        <p>Your chart appears as soon as you do, with choices that fit that metric.</p>
+      </section>
+    }
+  </div>
+</div>

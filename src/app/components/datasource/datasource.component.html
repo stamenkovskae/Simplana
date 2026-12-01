@@ -1,0 +1,30 @@
+<section class="ds" aria-labelledby="ds-h">
+  <h2 id="ds-h">Data source</h2>
+  <p class="text">
+    The address of the Prometheus that Simplana reads your metrics from. The Simplana
+    <em>server</em> connects to it, so use an address the server can reach. If Prometheus runs on the
+    same machine, that's <code>http://localhost:9090</code>.
+  </p>
+
+  <form (submit)="save($event)">
+    <label for="ds-url">Prometheus URL</label>
+    <div class="row">
+      <input
+        id="ds-url"
+        class="input"
+        type="url"
+        required
+        placeholder="http://localhost:9090"
+        [value]="url()"
+        (input)="url.set($any($event.target).value)"
+      />
+      <button type="submit" class="btn" [disabled]="status()?.kind === 'saving'">Save &amp; test</button>
+    </div>
+  </form>
+
+  @if (status(); as s) {
+    <p role="status" class="result" [class.error]="s.kind === 'error'" [class.ok]="s.kind === 'ok'">
+      {{ s.text }}
+    </p>
+  }
+</section>

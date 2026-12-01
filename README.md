@@ -25,7 +25,8 @@ The dev server runs on port **4300**, not the Angular default 4200.
 
 | Variable | Purpose |
 |---|---|
-| `PROMETHEUS_URL` | Prometheus base URL that `POST /api/query` forwards queries to (see `src/server.ts`). |
+| `PROMETHEUS_URL` | Base URL of any reachable Prometheus, `http` or `https`, no `/api/v1/...` suffix. Set it in `simplana/.env` (copy `.env.example`) or as a real env var. Default: `http://localhost:9090`. This is only the starting value: a URL saved on the **Data source** page (`/datasource`) replaces it. |
+| `DATASOURCE_FILE` | Where the server keeps the URL saved from the Data source page. Default: `data/datasource.json` (relative to where the server starts). Delete the file to go back to `PROMETHEUS_URL`. |
 
 ## Scripts
 

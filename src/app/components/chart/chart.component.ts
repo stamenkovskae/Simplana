@@ -30,14 +30,23 @@ import { INK, INK_08, INK_25, PURPLE, RED, TEAL, WHITE } from '../../chart/color
 
 export type ChartLook = 'line' | 'area' | 'bars' | 'number';
 
+const EMPTY_TEXT =
+  'No data in this time range. For failure charts that is good news; otherwise check that your API is getting traffic.';
+
 const FALLBACK_COLORS = [RED, TEAL, PURPLE];
 
 const fmtNumber = (v: number) => v.toLocaleString(undefined, { maximumFractionDigits: 2 });
 const fmtTime = (t: number) =>
   new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
-type Point = { x: number; y: number };
-type LineEnd = { i: number; last: Point };
+interface Point {
+  x: number;
+  y: number;
+}
+interface LineEnd {
+  i: number;
+  last: Point;
+}
 
 const LABEL_GAP = 16;
 
@@ -47,7 +56,6 @@ function lastDrawn(chart: Chart, i: number): Point | undefined {
   return [...meta.data].reverse().find((p) => Number.isFinite(p.y));
 }
 
-/** Dashed vertical guide under the hovered point. */
 function drawGuide({ ctx, chartArea, tooltip }: Chart) {
   const active = tooltip?.getActiveElements?.() ?? [];
   if (!active.length) return;
@@ -204,6 +212,7 @@ export class ChartComponent {
   readonly unit = input('');
   readonly loading = input(false);
   readonly error = input<string | null>(null);
+  readonly emptyText = input(EMPTY_TEXT);
   readonly retry = output<void>();
 
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
